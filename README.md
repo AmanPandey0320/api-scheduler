@@ -123,65 +123,244 @@ Individual HTTP request attempt (may retry).
 
 ## Setup & Running Locally
 
+This guide will walk you through setting up the API Scheduler project from scratch on your local machine.
+
 ### Prerequisites
-- Python 3.9+
-- PostgreSQL 12+
-- Git
 
-### 1. Clone Repository
+Before you begin, ensure you have the following installed:
+- **Python 3.9+** - [Download Python](https://www.python.org/downloads/)
+- **PostgreSQL 12+** - [Download PostgreSQL](https://www.postgresql.org/download/) or use Docker
+- **Node.js 16+** - [Download Node.js](https://nodejs.org/) (for frontend)
+- **Git** - [Download Git](https://git-scm.com/downloads)
+
+### Quick Start with Docker (Recommended)
+
+The fastest way to get started is using Docker Compose:
+
 ```bash
-cd ~/Documents/projects/api-schdeuler
+# Clone the repository
+git clone https://github.com/yourusername/api-scheduler.git
+cd api-scheduler
+
+# Start all services (backend + database)
+docker-compose up -d
+
+# Check that services are running
+docker-compose ps
 ```
 
-### 2. Create Virtual Environment
+The API will be available at `http://localhost:8000`
+
+Skip to **Step 8** (Verify Installation) if using Docker.
+
+---
+
+### Manual Setup (Without Docker)
+
+#### Step 1: Clone the Repository
+
 ```bash
-python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+# Clone the repository
+git clone https://github.com/yourusername/api-scheduler.git
+cd api-scheduler
 ```
 
-### 3. Install Dependencies
-```bash
-pip install -r requirements.txt
-```
+#### Step 2: Set Up PostgreSQL Database
 
-### 4. Set Up PostgreSQL
+**Option A: Using Docker (Recommended)**
 ```bash
-# Start PostgreSQL (if using Docker)
+# Start PostgreSQL container
 docker run --name api-scheduler-db \
+  -e POSTGRES_USER=postgres \
   -e POSTGRES_PASSWORD=postgres \
   -e POSTGRES_DB=api_scheduler \
   -p 5432:5432 \
   -d postgres:15
 
-# Or connect to existing PostgreSQL instance and create database
-createdb api_scheduler
+# Verify it's running
+docker ps | grep api-scheduler-db
 ```
 
-### 5. Configure Environment
+**Option B: Using Local PostgreSQL**
 ```bash
-cp .env.example .env
-# Edit .env if needed (defaults work for local PostgreSQL)
+# Create database (assumes PostgreSQL is installed and running)
+psql -U postgres -c "CREATE DATABASE api_scheduler;"
+
+# Or using createdb command
+createdb -U postgres api_scheduler
 ```
 
-### 6. Run Application
+#### Step 3: Configure Environment Variables
+
+Create a `.env` file in the project root:
+
 ```bash
-# Using uvicorn directly
+# Create .env file
+cat > .env << 'EOF'
+# Database Configuration
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/api_scheduler
+
+# Application Settings
+APP_NAME="API Scheduler"
+DEBUG=true
+
+# Request Settings
+REQUEST_TIMEOUT_SECONDS=30
+MAX_RETRIES=3
+
+# Server Settings
+HOST=0.0.0.0
+PORT=8000
+EOF
+```
+
+**Note**: Adjust the `DATABASE_URL` if you're using different credentials or host.
+
+#### Step 4: Create Python Virtual Environment
+
+```bash
+# Create virtual environment
+python3 -m venv venv
+
+# Activate virtual environment
+source venv/bin/activate  # On Linux/Mac
+# OR
+venv\Scripts\activate     # On Windows
+
+# Verify activation (should show path to venv)
+which python
+```
+
+#### Step 5: Install Python Dependencies
+
+```bash
+# Upgrade pip
+pip install --upgrade pip
+
+# Install all required packages
+pip install -r requirements.txt
+
+# Verify installation
+pip list | grep fastapi
+```
+
+#### Step 6: Initialize Database Schema
+
+```bash
+# Run database initialization script
+python db_utils.py
+
+# This will create all necessary tables:
+# - targets
+# - schedules
+# - runs
+# - attempts
+```
+
+#### Step 7: Start the Backend Server
+
+```bash
+# Option 1: Using the start script
+chmod +x start.sh
+./start.sh
+
+# Option 2: Using uvicorn directly
 python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
-# Or run app/main.py
+# Option 3: Run main.py directly
 python app/main.py
 ```
 
-Server starts at `http://localhost:8000`
+You should see output like:
+```
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process
+INFO:     Started server process
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+```
 
-### 7. Verify Installation
+#### Step 8: Verify Backend Installation
+
 ```bash
-# Health check
+# Health check endpoint
 curl http://localhost:8000/api/v1/health
 
-# API documentation (interactive)
-open http://localhost:8000/docs
+# Expected response:
+# {"status":"healthy","timestamp":"2026-02-03T...","database":"connected"}
+
+# View interactive API documentation
+# Open in browser: http://localhost:8000/docs
 ```
+
+#### Step 9: Set Up Frontend (Optional)
+
+If you want to use the web interface:
+
+```bash
+# Navigate to frontend directory
+cd frontend
+
+# Install dependencies
+npm install
+
+# Start development server
+npm run dev
+
+# Frontend will be available at http://localhost:5173
+```
+
+For more detailed frontend setup, see [FRONTEND_SETUP.md](FRONTEND_SETUP.md).
+
+### Troubleshooting Setup Issues
+
+#### Database Connection Failed
+```bash
+# Check if PostgreSQL is running
+psql -U postgres -c "SELECT version();"
+
+# If using Docker, check container status
+docker ps -a | grep api-scheduler-db
+
+# Check container logs
+docker logs api-scheduler-db
+```
+
+#### Port Already in Use
+```bash
+# Check what's using port 8000
+lsof -i :8000  # On Linux/Mac
+netstat -ano | findstr :8000  # On Windows
+
+# Either kill the process or change PORT in .env
+```
+
+#### Python Module Not Found
+```bash
+# Ensure virtual environment is activated
+which python  # Should point to venv/bin/python
+
+# Reinstall dependencies
+pip install -r requirements.txt --force-reinstall
+```
+
+#### Database Tables Not Created
+```bash
+# Run the initialization script again
+python3 db_utils.py
+
+# Or manually check database
+psql -U postgres -d api_scheduler -c "\dt"
+```
+
+### Next Steps
+
+Once your setup is complete:
+
+1. **Read the Quick Start Guide**: See [QUICKSTART.md](QUICKSTART.md) for your first API calls
+2. **Explore the API**: Visit `http://localhost:8000/docs` for interactive documentation
+3. **Create Your First Schedule**: Follow the examples in the API Usage section below
+4. **Check the Dashboard**: If you set up the frontend, visit `http://localhost:5173`
 
 ## API Usage Examples
 

@@ -22,16 +22,16 @@ def create_tables():
     """Create all database tables"""
     print("Creating database tables...")
     Base.metadata.create_all(bind=engine)
-    print("✅ Tables created successfully")
+    print("Tables created successfully")
 
 
 def drop_tables():
     """Drop all database tables (WARNING: destructive)"""
-    confirm = input("⚠️  This will delete all data. Type 'yes' to confirm: ")
+    confirm = input("This will delete all data. Type 'yes' to confirm: ")
     if confirm.lower() == "yes":
         print("Dropping database tables...")
         Base.metadata.drop_all(bind=engine)
-        print("✅ Tables dropped")
+        print("Tables dropped")
     else:
         print("Cancelled")
 
@@ -97,15 +97,15 @@ def seed_sample_data():
         db.add(schedule2)
         db.commit()
         
-        print("✅ Sample data created:")
+        print("Sample data created:")
         print("  - Targets: 2")
         print("  - Schedules: 2")
-        print("\n📝 Sample Target IDs:")
+        print("\nSample Target IDs:")
         print("  - sample-1: jsonplaceholder-posts")
         print("  - sample-2: webhook-example")
         
     except Exception as e:
-        print(f"❌ Error: {e}")
+        print(f"Error: {e}")
         db.rollback()
     finally:
         db.close()
@@ -121,7 +121,7 @@ def show_stats():
         runs = db.query(models.Run).count()
         attempts = db.query(models.Attempt).count()
         
-        print("\n📊 Database Statistics")
+        print("\nDatabase Statistics")
         print("=" * 40)
         print(f"Targets:    {targets}")
         print(f"Schedules:  {schedules}")
@@ -155,7 +155,7 @@ def show_stats():
             print(f"  Failed:    {failed}")
         
     except Exception as e:
-        print(f"❌ Error: {e}")
+        print(f"Error: {e}")
     finally:
         db.close()
 
